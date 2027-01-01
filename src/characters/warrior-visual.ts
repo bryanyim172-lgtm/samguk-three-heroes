@@ -64,7 +64,7 @@ export class WarriorVisual {
     const patterns: Record<typeof state, RegExp[]> = {
       idle: [/idle|stand|breath/i],
       move: [/run|walk|move/i],
-      attack: [/sword_attack|punch|slash|swing|attack/i],
+      attack: [/sword_attack/i, /punch|slash|swing|attack/i],
       dodge: [/dodge|roll|evade/i],
       hit: [/recievehit|receivehit|hurt|damage|hit/i],
       dead: [/death|die|dead/i],
