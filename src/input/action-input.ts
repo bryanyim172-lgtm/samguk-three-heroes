@@ -5,8 +5,9 @@ export class ActionInput {
   private touch: MoveVector = { x: 0, y: 0 };
   private previousPadAttack = false;
   private previousPadDodge = false;
+  private previousPadSkill = false;
 
-  constructor(private readonly onAttack: () => void, private readonly onDodge: () => void) {
+  constructor(private readonly onAttack: () => void, private readonly onDodge: () => void, private readonly onSkill: () => void = () => {}) {
     window.addEventListener('keydown', this.handleKeyDown);
     window.addEventListener('keyup', this.handleKeyUp);
     window.addEventListener('blur', this.clear);
@@ -19,6 +20,7 @@ export class ActionInput {
     this.keys.add(key);
     if (event.code === 'Space' || key === 'j') this.onAttack();
     if (key === 'shift' || key === 'k') this.onDodge();
+    if (key === 'e' || key === 'q') this.onSkill();
   };
 
   private handleKeyUp = (event: KeyboardEvent): void => { this.keys.delete(event.key.toLowerCase()); };
@@ -37,13 +39,17 @@ export class ActionInput {
       y += axisY;
       const attack = !!pad.buttons[0]?.pressed;
       const dodge = !!pad.buttons[1]?.pressed;
+      const skill = !!pad.buttons[2]?.pressed;
       if (attack && !this.previousPadAttack) this.onAttack();
       if (dodge && !this.previousPadDodge) this.onDodge();
+      if (skill && !this.previousPadSkill) this.onSkill();
       this.previousPadAttack = attack;
       this.previousPadDodge = dodge;
+      this.previousPadSkill = skill;
     } else {
       this.previousPadAttack = false;
       this.previousPadDodge = false;
+      this.previousPadSkill = false;
     }
     const length = Math.hypot(x, y);
     if (length > 1) { x /= length; y /= length; }
