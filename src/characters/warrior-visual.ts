@@ -84,10 +84,27 @@ export class WarriorVisual {
   playAttack(comboStep: number): void {
     this.swingTimer = 0;
     this.swingDuration = comboStep % 3 === 0 ? 0.62 : 0.52;
-    const pattern = comboStep % 2 === 0 ? /sword_attack2/i : /^sword_attack$/i;
+    const pattern = comboStep % 2 === 0 ? /^sword_attack2$/i : /^sword_attack$/i;
     const name = [...this.actions.keys()].find((candidate) => pattern.test(candidate));
-    if (name) this.play(name, false);
-    else this.playForState('attack');
+    if (!name) {
+      this.playForState('attack');
+      return;
+    }
+
+    // Attack clips animate the whole rig. Stop the locomotion/idle action
+    // completely so its arm tracks cannot blend over the sword swing.
+    for (const action of this.actions.values()) action.stop();
+    const attack = this.actions.get(name)!;
+    attack.reset();
+    attack.enabled = true;
+    attack.paused = false;
+    attack.setEffectiveWeight(1);
+    attack.setEffectiveTimeScale(1);
+    attack.setLoop(THREE.LoopOnce, 1);
+    attack.clampWhenFinished = true;
+    attack.play();
+    this.activeName = name;
+    this.activeLoop = false;
   }
 
   attachToBone(object: THREE.Object3D, boneName: string): boolean {
