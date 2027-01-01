@@ -86,3 +86,10 @@
 - If the GLB fails to load, the armor remains attached to the fallback player root as before.
 - The weapon continues to use the model's existing `Weapon.R` / `Warrior_Sword` hierarchy.
 - This is an initial torso-level attachment. Shoulder-specific armor weighting and final authored armor meshes remain future work; visual alignment still needs real-device QA.
+
+
+## Follow-up: synthesized combat sound cues
+- Added a small Web Audio sound layer with original synthesized cues for sword swings, hits, the signature skill, dodge, player damage, and campaign victory.
+- AudioContext is created lazily only when a gameplay cue is triggered; no sound is started on page load, preserving browser autoplay restrictions and the quiet title-screen behavior.
+- Audio errors are swallowed so blocked audio never interrupts combat.
+- No external audio assets or music playback were added. Volume is kept restrained and cues are short; final mobile speaker/headphone balance remains a QA item.
