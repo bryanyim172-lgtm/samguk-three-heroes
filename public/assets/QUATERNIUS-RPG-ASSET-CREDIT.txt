@@ -1,0 +1,13 @@
+# Third-party 3D asset
+
+- Asset: Warrior character, Quaternius RPG Character Pack
+- Author: Quaternius (https://quaternius.com/)
+- Official pack page: https://quaternius.com/packs/rpgcharacters.html
+- License: CC0 1.0 Universal (public domain dedication)
+- License URL: https://creativecommons.org/publicdomain/zero/1.0/
+- Source copy: https://github.com/euuuuuuan/cairnfall-public/tree/main/assets/vendor/quaternius_rpg
+- Source file: Warrior.gltf
+- Format: self-contained glTF 2.0 JSON with embedded binary buffer and embedded image bufferViews
+- Included clips: Death, Idle, Idle_Attacking, Idle_Weapon, PickUp, Punch, RecieveHit, Roll, Run, Run_Weapon, Sword_Attack, Sword_Attack2, Walk
+- Changes: bundled as a local public asset; runtime may scale, recolor and animate the model. Original geometry and animation data are retained.
+- Commercial use and modification: permitted under CC0 1.0; attribution is not required. Credit is recorded here voluntarily.
