@@ -93,3 +93,10 @@
 - AudioContext is created lazily only when a gameplay cue is triggered; no sound is started on page load, preserving browser autoplay restrictions and the quiet title-screen behavior.
 - Audio errors are swallowed so blocked audio never interrupts combat.
 - No external audio assets or music playback were added. Volume is kept restrained and cues are short; final mobile speaker/headphone balance remains a QA item.
+
+
+## Follow-up: enemy role animation distinction
+- Standard Huangjin enemies now use the first sword attack clip when entering their attack state.
+- The Huangjin commander uses the second sword attack clip, a deeper crimson tint, and a gold weapon tint to strengthen boss readability without introducing an unapproved hero roster or new character identities.
+- Movement, hit, and death states continue to use the existing rigged animation clips.
+- This is a role distinction using the current shared prototype model; unique authored enemy and hero models remain future art work.
