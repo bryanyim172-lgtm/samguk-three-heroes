@@ -80,7 +80,7 @@ function startNewGame(){
   enemies.length=0;
   [[-3,-3],[2,-4],[4,1],[-4,3],[0,-6]].forEach(([x,z])=>makeBandit(x,z));
   player.position.set(0,0,0);player.rotation.set(0,0,0);body.rotation.set(0,0,0);combat.revive();
-  resultOverlay.hidden=true;resultOverlay.style.display='none';hubOverlay.hidden=true;briefingOverlay.hidden=false;
+  resultOverlay.hidden=true;resultOverlay.style.display='none';briefingOverlay.hidden=true;hubOverlay.hidden=false;
   updateHud();refreshHub();save();say('새 게임을 시작합니다. 첫 임무를 준비하세요!');
 }
 
