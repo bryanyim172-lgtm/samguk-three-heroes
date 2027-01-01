@@ -60,6 +60,25 @@ export class WarriorVisual {
     this.activeLoop = loop;
   }
 
+  playAttack(comboStep: number): void {
+    const pattern = comboStep % 2 === 0 ? /sword_attack2/i : /^sword_attack$/i;
+    const name = [...this.actions.keys()].find((candidate) => pattern.test(candidate));
+    if (name) this.play(name, false);
+    else this.playForState('attack');
+  }
+
+  setWeaponColor(color: number): void {
+    this.root.traverse((object) => {
+      if (!(object instanceof THREE.Mesh) || object.name !== 'Warrior_Sword') return;
+      const tint = (material: THREE.Material): void => {
+        const colored = material as THREE.Material & { color?: THREE.Color };
+        colored.color?.setHex(color);
+      };
+      if (Array.isArray(object.material)) object.material.forEach(tint);
+      else tint(object.material);
+    });
+  }
+
   playForState(state: 'idle' | 'move' | 'attack' | 'dodge' | 'hit' | 'dead'): void {
     const patterns: Record<typeof state, RegExp[]> = {
       idle: [/idle|stand|breath/i],
