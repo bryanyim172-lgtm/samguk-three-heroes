@@ -48,7 +48,7 @@ export class PlayerCombatSystem {
   }
 
   receiveHit(): boolean {
-    if (this.isInvulnerable() || this.state === 'dead') return false;
+    if (this.isInvulnerable() || this.state === 'hit' || this.state === 'dead') return false;
     this.state = 'hit';
     this.stateTimer = 0.2;
     this.comboWindow = 0;
