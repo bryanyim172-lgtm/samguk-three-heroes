@@ -40,3 +40,23 @@
 - The panel displays currently owned equipment, item categories, stat effects, and equipped status.
 - Defeating the Huangjin commander adds the sword (+4 attack) and armor (+2 defense) to owned loot; starting a new game resets these campaign rewards.
 - Inventory contents are derived from the existing saved equipment fields and mission completion state; item ownership is restored from the saved weapon/armor names when loading.
+
+
+
+## Follow-up: hub navigation and equipment visuals
+- Centralized overlay transitions so title, hub, inventory, briefing, and result screens explicitly hide/show each other.
+- New Game now routes into the hub; the mission briefing is entered from the hub.
+- Inventory open/close actions use explicit screen transitions and refresh owned equipment before display.
+- Added player-attached visual equipment meshes that remain visible with either the GLB character or fallback character.
+- Equipping the Huangjin commander's sword changes the blade/guard appearance; equipping the commander's armor changes chest/shoulder/skirt armor colors and materials.
+- Equipment visuals refresh on equip, new-game reset, save restoration, and commander reward acquisition.
+
+## Verification
+- Development deployment for hub/inventory screen-transition correction: run 53152725243, success.
+- Development deployment including equipment visual overlays: run 53152931343, success. The workflow's production build step also completed successfully.
+- Latest development commit: 582aef785699521569cfb2bdedbeb7530b687493.
+- Manual mobile verification is still pending. In particular, verify the hub inventory button, opening/closing inventory, equipment switching, and visual alignment on the actual device.
+
+## Visual quality boundary
+- The equipment overlays are prototype geometry and approximate attachment positions, not final character art or bone-attached equipment.
+- The Quaternius GLB remains a temporary shared warrior model. Unique hero silhouettes, final armor meshes, hand-bone weapon attachment, and polished animation sets remain future art/animation work.
