@@ -5,6 +5,7 @@
 - Added a mission briefing for Chapter 1: Huangjin Rebellion.
 - Added a three-part encounter flow: first group, reinforcements, Huangjin commander.
 - Added commander health display and a campaign-complete result screen.
+- Added the hero signature skill 청룡참: an area strike that consumes stamina, with keyboard/gamepad/mobile controls.
 - Added hub rest action to restore health and stamina.
 - Added commander equipment rewards: Huangjin commander's sword (+4 attack) and armor (+2 defense).
 - Applied armor defense to incoming enemy damage.
