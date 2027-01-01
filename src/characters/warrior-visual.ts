@@ -8,6 +8,11 @@ export class WarriorVisual {
   private readonly actions = new Map<string, THREE.AnimationAction>();
   private activeName = '';
   private activeLoop = true;
+  private readonly rightUpperArm: THREE.Object3D | null;
+  private readonly rightLowerArm: THREE.Object3D | null;
+  private readonly rightWeapon: THREE.Object3D | null;
+  private swingTimer = -1;
+  private swingDuration = 0.52;
 
   constructor(model: THREE.Object3D, clips: THREE.AnimationClip[], targetHeight: number, tint?: number) {
     const bounds = new THREE.Box3().setFromObject(model);
@@ -41,6 +46,11 @@ export class WarriorVisual {
       });
     }
     this.root.add(model);
+    // Keep direct references to the weapon arm so attacks remain visibly readable
+    // even on devices where a glTF animation clip is delayed or partially skipped.
+    this.rightUpperArm = model.getObjectByName('UpperArm.R') ?? null;
+    this.rightLowerArm = model.getObjectByName('LowerArm.R') ?? null;
+    this.rightWeapon = model.getObjectByName('Weapon.R') ?? null;
     this.mixer = new THREE.AnimationMixer(model);
     for (const clip of clips) this.actions.set(clip.name, this.mixer.clipAction(clip));
   }
@@ -72,6 +82,8 @@ export class WarriorVisual {
   }
 
   playAttack(comboStep: number): void {
+    this.swingTimer = 0;
+    this.swingDuration = comboStep % 3 === 0 ? 0.62 : 0.52;
     const pattern = comboStep % 2 === 0 ? /sword_attack2/i : /^sword_attack$/i;
     const name = [...this.actions.keys()].find((candidate) => pattern.test(candidate));
     if (name) this.play(name, false);
@@ -123,6 +135,20 @@ export class WarriorVisual {
 
   update(dt: number): void {
     this.mixer.update(dt);
+    if (this.swingTimer < 0) return;
+    this.swingTimer += dt;
+    const progress = Math.min(1, this.swingTimer / this.swingDuration);
+    // Fast wind-up and follow-through, with a clear central strike pose.
+    const envelope = Math.sin(Math.PI * progress);
+    const applySwing = (bone: THREE.Object3D | null, axis: THREE.Vector3, amount: number): void => {
+      if (!bone) return;
+      const offset = new THREE.Quaternion().setFromAxisAngle(axis, amount * envelope);
+      bone.quaternion.multiply(offset);
+    };
+    applySwing(this.rightUpperArm, new THREE.Vector3(0, 0, 1), -1.25);
+    applySwing(this.rightLowerArm, new THREE.Vector3(1, 0, 0), 0.85);
+    applySwing(this.rightWeapon, new THREE.Vector3(0, 1, 0), 0.28);
+    if (progress >= 1) this.swingTimer = -1;
   }
 }
 
