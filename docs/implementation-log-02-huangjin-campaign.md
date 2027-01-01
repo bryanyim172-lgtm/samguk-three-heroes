@@ -1,0 +1,34 @@
+# Implementation Log 02: Huangjin Campaign Vertical Slice
+
+## Scope added
+- Replaced the direct title-to-arena start with a village hub entry.
+- Added a mission briefing for Chapter 1: Huangjin Rebellion.
+- Added a three-part encounter flow: first group, reinforcements, Huangjin commander.
+- Added commander health display and a campaign-complete result screen.
+- Added hub rest action to restore health and stamina.
+- Added commander equipment rewards: Huangjin commander's sword (+4 attack) and armor (+2 defense).
+- Applied armor defense to incoming enemy damage.
+- Persisted mission stage, defeated enemy indices, hero growth, equipment, and completion state in the local save.
+- Preserved compatibility with the earlier numeric defeated-enemy save field.
+
+## Build verification
+- GitHub Actions PR build run for combat/campaign integration: 53131155853 (success).
+- Follow-up build runs are triggered for the hub/equipment/save changes; final result must be checked before calling this milestone build-verified.
+
+## Manual QA still required
+- Mobile touch: joystick, attack, dodge, HUD safe areas.
+- Desktop: WASD/arrows, Space/J attack, Shift/K dodge.
+- Gamepad: left stick, button 0 attack, button 1 dodge.
+- Verify the full encounter progression and commander reward.
+- Reload during each wave and after completion to verify save restoration.
+- Verify the game can load and play after the browser has been taken offline once the app shell and assets have been cached.
+
+## Known limitations
+- Character and environment meshes remain prototype geometry; they are not the final art target.
+- No rigged character animation set or final combat VFX has been integrated yet.
+- The first campaign's hub is functional for recovery and loadout display, but full inventory management and multiple mission selection remain future work.
+- Automated CI verifies TypeScript compilation and Vite production bundling, not real-device rendering or combat feel.
+
+## Repository safety
+- Work remains on `ai/development`.
+- Do not merge into `main` until the user completes final play testing and explicitly approves.
