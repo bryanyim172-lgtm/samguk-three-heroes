@@ -64,14 +64,14 @@ export class WarriorVisual {
     const patterns: Record<typeof state, RegExp[]> = {
       idle: [/idle|stand|breath/i],
       move: [/run|walk|move/i],
-      attack: [/attack|slash|swing|combat/i],
+      attack: [/sword_attack|punch|slash|swing|attack/i],
       dodge: [/dodge|roll|evade/i],
-      hit: [/hit|hurt|damage/i],
+      hit: [/recievehit|receivehit|hurt|damage|hit/i],
       dead: [/death|die|dead/i],
     };
     const candidates = patterns[state];
     for (const pattern of candidates) {
-      const name = [...this.actions.keys()].find((candidate) => pattern.test(candidate));
+      const name = [...this.actions.keys()].find((candidate) => pattern.test(candidate) && !/^idle_/i.test(candidate));
       if (name) {
         this.play(name, state === 'idle' || state === 'move');
         return;
