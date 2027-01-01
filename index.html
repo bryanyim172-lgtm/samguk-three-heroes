@@ -18,7 +18,8 @@
           <div class="stat"><span>기력</span><div class="bar stamina"><i id="stamina-bar"></i></div><b>회피 자원</b></div>
           <div class="stat"><span>경험</span><div class="bar exp"><i id="xp-bar"></i></div><b id="level-text">Lv. 1</b></div>
         </div>
-        <div class="quest" id="quest">임무 · 훈련장 도적을 처치하라 <small id="enemy-count">남은 적 5</small></div>
+        <div class="quest" id="quest"><span id="quest-title">제1파 · 황건적 잔당 토벌</span><small id="enemy-count">남은 적 5</small></div>
+        <div class="boss-panel" id="boss-panel" hidden><b id="boss-name">황건적 장수</b><div class="bar"><i id="boss-bar"></i></div></div>
       </header>
       <div class="bottom-ui">
         <div class="joystick" id="joystick"><div class="stick" id="stick"></div></div>
@@ -31,6 +32,7 @@
         <p>난세의 첫걸음. 훈련장 도적을 물리치고<br/>영웅의 길을 시작하라.</p>
         <button id="start" class="start-button">전장 입장</button><small>오프라인 플레이 · 자동 저장</small>
       </div></div>
+      <div class="overlay result-overlay" id="result-overlay" hidden><div class="title-card"><div class="eyebrow">MISSION COMPLETE</div><h1>토벌<br/><em>성공</em></h1><p>황건적의 습격을 막아냈습니다.<br/>전리품과 경험치를 획득했습니다.</p><button id="return-base" class="start-button">거점으로 복귀</button><small>진행 상황은 자동 저장됩니다.</small></div></div>
     </div>
     <script type="module" src="./src/main.ts"></script>
   </body>
