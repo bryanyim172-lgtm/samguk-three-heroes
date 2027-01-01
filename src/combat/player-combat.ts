@@ -38,7 +38,7 @@ export class PlayerCombatSystem {
     this.comboWindow = 0.82;
     this.attackCooldown = this.combo === 3 ? 0.52 : 0.34;
     this.state = 'attack';
-    this.stateTimer = 0.24;
+    this.stateTimer = 0.78;
     return [0, 18, 21, 27][this.combo];
   }
 
@@ -47,7 +47,7 @@ export class PlayerCombatSystem {
     this.stamina -= 45;
     this.skillCooldown = 3.5;
     this.state = 'attack';
-    this.stateTimer = 0.42;
+    this.stateTimer = 0.78;
     this.comboWindow = 0;
     return 30;
   }
@@ -64,7 +64,7 @@ export class PlayerCombatSystem {
   receiveHit(): boolean {
     if (this.isInvulnerable() || this.state === 'hit' || this.state === 'dead') return false;
     this.state = 'hit';
-    this.stateTimer = 0.2;
+    this.stateTimer = 0.5;
     this.comboWindow = 0;
     return true;
   }
