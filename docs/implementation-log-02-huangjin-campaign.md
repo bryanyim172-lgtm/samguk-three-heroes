@@ -70,3 +70,11 @@
 - When the GLB is loaded, the model's existing Warrior_Sword mesh is recolored for the equipped sword instead of displaying a duplicate overlay sword. The fallback character continues to use the generated sword mesh.
 - The combat build and development deployment for commit c59b43a3b0b34c2679f5b53a86314090d37722d7 both succeeded: PR build run 53153314013 and deployment run 53153309822.
 - These changes remain prototype-level; real-device animation timing, sword alignment, and camera comfort still need manual QA.
+
+
+## Follow-up: animation timing correction
+- Confirmed the bundled warrior GLTF sword attack clips (Sword_Attack and Sword_Attack2) are each approximately 0.833 seconds long; the previous combat state returned to idle after 0.24 seconds, interrupting the motion.
+- Extended the player attack and signature-skill state window to 0.78 seconds so the one-shot animation can reach its final frames before the idle transition.
+- Extended the player hit reaction window to 0.5 seconds and the enemy hit visual window to 0.5 seconds, reducing premature interruption of the bundled hit reaction.
+- Combo input remains available during the attack window through the existing shorter attack cooldown.
+- This is a timing correction against the actual bundled clip durations; final animation feel and touch responsiveness still require device QA.
