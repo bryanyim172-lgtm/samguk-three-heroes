@@ -7,12 +7,14 @@ export class PlayerCombatSystem {
   private stateTimer = 0;
   private attackCooldown = 0;
   private dodgeCooldown = 0;
+  private skillCooldown = 0;
   private combo = 0;
   private comboWindow = 0;
 
   tick(dt: number): void {
     this.attackCooldown = Math.max(0, this.attackCooldown - dt);
     this.dodgeCooldown = Math.max(0, this.dodgeCooldown - dt);
+    this.skillCooldown = Math.max(0, this.skillCooldown - dt);
     this.comboWindow = Math.max(0, this.comboWindow - dt);
     this.stateTimer = Math.max(0, this.stateTimer - dt);
     if (this.stateTimer === 0 && (this.state === 'attack' || this.state === 'dodge' || this.state === 'hit')) {
@@ -36,6 +38,16 @@ export class PlayerCombatSystem {
     this.state = 'attack';
     this.stateTimer = 0.24;
     return [0, 18, 21, 27][this.combo];
+  }
+
+  trySkill(): number {
+    if (this.skillCooldown > 0 || this.stamina < 45 || this.state === 'hit' || this.state === 'dodge' || this.state === 'dead') return 0;
+    this.stamina -= 45;
+    this.skillCooldown = 3.5;
+    this.state = 'attack';
+    this.stateTimer = 0.42;
+    this.comboWindow = 0;
+    return 30;
   }
 
   tryDodge(): boolean {
