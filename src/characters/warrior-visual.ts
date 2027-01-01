@@ -46,16 +46,19 @@ export class WarriorVisual {
   }
 
   play(name: string, loop = true): void {
-    if (this.activeName === name && this.activeLoop === loop) return;
     const next = this.actions.get(name);
     if (!next) return;
     const previous = this.actions.get(this.activeName);
+    // One-shot attacks must restart even when the same combo animation is
+    // selected again after the previous swing has finished.
+    if (this.activeName === name && this.activeLoop === loop && loop) return;
     next.reset();
     next.enabled = true;
     next.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
     next.clampWhenFinished = !loop;
-    next.fadeIn(0.12).play();
-    previous?.fadeOut(0.12);
+    next.fadeIn(0.08).play();
+    // Do not fade out the action when restarting that very same action.
+    if (previous && previous !== next) previous.fadeOut(0.08);
     this.activeName = name;
     this.activeLoop = loop;
   }
