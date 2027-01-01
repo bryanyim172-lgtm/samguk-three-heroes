@@ -1,0 +1,82 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone } from 'three/addons/utils/SkeletonUtils.js';
+
+export class WarriorVisual {
+  readonly root = new THREE.Group();
+  readonly mixer: THREE.AnimationMixer;
+  private readonly actions = new Map<string, THREE.AnimationAction>();
+  private activeName = '';
+  private activeLoop = true;
+
+  constructor(model: THREE.Object3D, clips: THREE.AnimationClip[], targetHeight: number, tint?: number) {
+    const bounds = new THREE.Box3().setFromObject(model);
+    const height = Math.max(0.001, bounds.max.y - bounds.min.y);
+    const scale = targetHeight / height;
+    const center = bounds.getCenter(new THREE.Vector3());
+    model.scale.setScalar(scale);
+    model.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
+    if (tint !== undefined) {
+      const tintColor = new THREE.Color(tint);
+      model.traverse((object) => {
+        if (!(object instanceof THREE.Mesh)) return;
+        const applyTint = (source: THREE.Material): THREE.Material => {
+          const material = source.clone();
+          const colorMaterial = material as THREE.Material & { color?: THREE.Color };
+          colorMaterial.color?.lerp(tintColor, 0.24);
+          return material;
+        };
+        object.material = Array.isArray(object.material)
+          ? object.material.map(applyTint)
+          : applyTint(object.material);
+        object.castShadow = true;
+        object.receiveShadow = true;
+      });
+    } else {
+      model.traverse((object) => {
+        if (object instanceof THREE.Mesh) {
+          object.castShadow = true;
+          object.receiveShadow = true;
+        }
+      });
+    }
+    this.root.add(model);
+    this.mixer = new THREE.AnimationMixer(model);
+    for (const clip of clips) this.actions.set(clip.name, this.mixer.clipAction(clip));
+  }
+
+  play(name: string, loop = true): void {
+    if (this.activeName === name && this.activeLoop === loop) return;
+    const next = this.actions.get(name);
+    if (!next) return;
+    const previous = this.actions.get(this.activeName);
+    next.reset();
+    next.enabled = true;
+    next.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
+    next.clampWhenFinished = !loop;
+    next.fadeIn(0.12).play();
+    previous?.fadeOut(0.12);
+    this.activeName = name;
+    this.activeLoop = loop;
+  }
+
+  update(dt: number): void {
+    this.mixer.update(dt);
+  }
+}
+
+export class WarriorVisualFactory {
+  private constructor(
+    private readonly scene: THREE.Object3D,
+    private readonly clips: THREE.AnimationClip[],
+  ) {}
+
+  static async load(url: string): Promise<WarriorVisualFactory> {
+    const gltf = await new GLTFLoader().loadAsync(url);
+    return new WarriorVisualFactory(gltf.scene, gltf.animations);
+  }
+
+  create(height: number, tint?: number): WarriorVisual {
+    return new WarriorVisual(clone(this.scene), this.clips, height, tint);
+  }
+}
