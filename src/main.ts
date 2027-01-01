@@ -72,6 +72,7 @@ WarriorVisualFactory.load('/assets/quaternius-warrior.gltf').then((factory) => {
   for (const enemy of enemies) attachEnemyVisual(enemy);
   warriorVisual = factory.create(2.05, 0x315c82);
   player.add(warriorVisual.root);
+  warriorVisual.attachToBone(armorVisual, 'Torso');
   body.visible = false;
   refreshPlayerEquipment();
   warriorVisual.playForState('idle');
