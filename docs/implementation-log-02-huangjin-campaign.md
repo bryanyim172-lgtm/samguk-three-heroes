@@ -100,3 +100,10 @@
 - The Huangjin commander uses the second sword attack clip, a deeper crimson tint, and a gold weapon tint to strengthen boss readability without introducing an unapproved hero roster or new character identities.
 - Movement, hit, and death states continue to use the existing rigged animation clips.
 - This is a role distinction using the current shared prototype model; unique authored enemy and hero models remain future art work.
+
+
+## Follow-up: deterministic sword animation playback
+- Hardened animation action transitions by clearing stale action playback/fade state before each attack replay.
+- Repeated attacks using the same combo clip now stop, reset, restore effective weight/time scale, and restart from frame zero.
+- Different clips transition with a short cross-fade rather than leaving an earlier action's fade state active.
+- The change addresses a playback-state failure mode in the animation controller; visual confirmation on the target mobile device is still required.
