@@ -67,6 +67,14 @@ export class WarriorVisual {
     else this.playForState('attack');
   }
 
+  attachToBone(object: THREE.Object3D, boneName: string): boolean {
+    this.root.updateWorldMatrix(true, true);
+    const bone = this.root.getObjectByName(boneName);
+    if (!bone) return false;
+    bone.attach(object);
+    return true;
+  }
+
   setWeaponColor(color: number): void {
     this.root.traverse((object) => {
       if (!(object instanceof THREE.Mesh) || object.name !== 'Warrior_Sword') return;
