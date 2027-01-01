@@ -78,3 +78,11 @@
 - Extended the player hit reaction window to 0.5 seconds and the enemy hit visual window to 0.5 seconds, reducing premature interruption of the bundled hit reaction.
 - Combo input remains available during the attack window through the existing shorter attack cooldown.
 - This is a timing correction against the actual bundled clip durations; final animation feel and touch responsiveness still require device QA.
+
+
+## Follow-up: skeletal armor attachment
+- Added a reusable bone attachment helper to the temporary warrior visual.
+- When the GLB loads, the generated armor group is reparented to the rig's verified `Torso` bone using a world-transform-preserving attach, so its current alignment is retained while it follows torso animation.
+- If the GLB fails to load, the armor remains attached to the fallback player root as before.
+- The weapon continues to use the model's existing `Weapon.R` / `Warrior_Sword` hierarchy.
+- This is an initial torso-level attachment. Shoulder-specific armor weighting and final authored armor meshes remain future work; visual alignment still needs real-device QA.
