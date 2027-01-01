@@ -4,3 +4,5 @@
 .menu-overlay[hidden]{display:none}.title-card h2{font-family:Georgia,serif;font-size:32px;margin:16px 0;color:#e8c77c}.title-card p{line-height:1.8}.secondary-start{margin-top:0;background:linear-gradient(90deg,#526c60,#7d9b7b);color:#f4f0df}
 
 .start-button:disabled{opacity:.55;filter:saturate(.45)}
+
+.action.skill{width:66px;height:66px;background:linear-gradient(145deg,#466e8c,#203e59);font-size:11px;border-color:#9dc9d8aa}
