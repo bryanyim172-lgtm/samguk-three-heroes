@@ -30,6 +30,8 @@ export class PlayerCombatSystem {
     this.state = moving ? 'move' : 'idle';
   }
 
+  get comboStep(): number { return this.combo; }
+
   tryAttack(): number {
     if (this.attackCooldown > 0 || this.state === 'hit' || this.state === 'dodge' || this.state === 'dead') return 0;
     this.combo = this.comboWindow > 0 ? (this.combo % 3) + 1 : 1;
