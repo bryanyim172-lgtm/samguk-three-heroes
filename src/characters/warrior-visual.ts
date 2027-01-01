@@ -60,6 +60,29 @@ export class WarriorVisual {
     this.activeLoop = loop;
   }
 
+  playForState(state: 'idle' | 'move' | 'attack' | 'dodge' | 'hit' | 'dead'): void {
+    const patterns: Record<typeof state, RegExp[]> = {
+      idle: [/idle|stand|breath/i],
+      move: [/run|walk|move/i],
+      attack: [/attack|slash|swing|combat/i],
+      dodge: [/dodge|roll|evade/i],
+      hit: [/hit|hurt|damage/i],
+      dead: [/death|die|dead/i],
+    };
+    const candidates = patterns[state];
+    for (const pattern of candidates) {
+      const name = [...this.actions.keys()].find((candidate) => pattern.test(candidate));
+      if (name) {
+        this.play(name, state === 'idle' || state === 'move');
+        return;
+      }
+    }
+    if (state !== 'dead') {
+      const idle = [...this.actions.keys()].find((name) => /idle|stand|breath/i.test(name));
+      if (idle) this.play(idle, true);
+    }
+  }
+
   update(dt: number): void {
     this.mixer.update(dt);
   }
