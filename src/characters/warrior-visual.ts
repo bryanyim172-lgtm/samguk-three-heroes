@@ -52,13 +52,21 @@ export class WarriorVisual {
     // One-shot attacks must restart even when the same combo animation is
     // selected again after the previous swing has finished.
     if (this.activeName === name && this.activeLoop === loop && loop) return;
+    // Stop any stale fade/weight state before replaying a one-shot clip.
+    // This also makes repeated taps on the same combo clip restart reliably.
+    next.stop();
     next.reset();
     next.enabled = true;
+    next.paused = false;
+    next.setEffectiveWeight(1);
+    next.setEffectiveTimeScale(1);
     next.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
     next.clampWhenFinished = !loop;
-    next.fadeIn(0.08).play();
-    // Do not fade out the action when restarting that very same action.
-    if (previous && previous !== next) previous.fadeOut(0.08);
+    if (previous && previous !== next) {
+      next.crossFadeFrom(previous, 0.07, false).play();
+    } else {
+      next.play();
+    }
     this.activeName = name;
     this.activeLoop = loop;
   }
