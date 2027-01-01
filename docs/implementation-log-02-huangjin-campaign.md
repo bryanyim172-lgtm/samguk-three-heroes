@@ -33,4 +33,10 @@
 ## Repository safety
 - Work remains on `ai/development`.
 - Do not merge into `main` until the user completes final play testing and explicitly approves.
-\n\n## Inventory and loot interface\n- Added a hub-accessible equipment/loot panel with mobile-friendly list rows.\n- The panel displays currently owned equipment, item categories, stat effects, and equipped status.\n- Defeating the Huangjin commander adds the sword (+4 attack) and armor (+2 defense) to owned loot; starting a new game resets these campaign rewards.\n- Inventory contents are derived from the existing saved equipment fields and mission completion state; item ownership is restored from the saved weapon/armor names when loading.\n
+
+
+## Inventory and loot interface
+- Added a hub-accessible equipment/loot panel with mobile-friendly list rows.
+- The panel displays currently owned equipment, item categories, stat effects, and equipped status.
+- Defeating the Huangjin commander adds the sword (+4 attack) and armor (+2 defense) to owned loot; starting a new game resets these campaign rewards.
+- Inventory contents are derived from the existing saved equipment fields and mission completion state; item ownership is restored from the saved weapon/armor names when loading.
