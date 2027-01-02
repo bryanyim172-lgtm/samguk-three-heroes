@@ -117,13 +117,23 @@ export class WarriorVisual {
 
   setWeaponColor(color: number): void {
     this.root.traverse((object) => {
-      if (!(object instanceof THREE.Mesh) || object.name !== 'Warrior_Sword') return;
-      const tint = (material: THREE.Material): void => {
-        const colored = material as THREE.Material & { color?: THREE.Color };
-        colored.color?.setHex(color);
+      if (!(object instanceof THREE.Mesh) || !/warrior_sword/i.test(object.name)) return;
+      const tint = (source: THREE.Material): THREE.Material => {
+        const material = source.clone() as THREE.MeshStandardMaterial;
+        // The source sword uses a pale texture/vertex colors that can mask
+        // material.color. Use a clean metallic material so equipment rarity
+        // is unmistakable on mobile as well as desktop.
+        material.map = null;
+        material.vertexColors = false;
+        material.color.setHex(color);
+        material.metalness = 0.82;
+        material.roughness = 0.28;
+        material.needsUpdate = true;
+        return material;
       };
-      if (Array.isArray(object.material)) object.material.forEach(tint);
-      else tint(object.material);
+      object.material = Array.isArray(object.material)
+        ? object.material.map(tint)
+        : tint(object.material);
     });
   }
 
@@ -162,9 +172,11 @@ export class WarriorVisual {
       const offset = new THREE.Quaternion().setFromAxisAngle(axis, amount * envelope);
       bone.quaternion.multiply(offset);
     };
-    applySwing(this.rightUpperArm, new THREE.Vector3(0, 0, 1), -1.25);
-    applySwing(this.rightLowerArm, new THREE.Vector3(1, 0, 0), 0.85);
-    applySwing(this.rightWeapon, new THREE.Vector3(0, 1, 0), 0.28);
+    // Exaggerate the local rig rotation: the source clip's arm travel is too
+    // subtle at the camera distance used by the mobile game.
+    applySwing(this.rightUpperArm, new THREE.Vector3(0, 0, 1), -2.15);
+    applySwing(this.rightLowerArm, new THREE.Vector3(1, 0, 0), 1.55);
+    applySwing(this.rightWeapon, new THREE.Vector3(0, 1, 0), 1.05);
     if (progress >= 1) this.swingTimer = -1;
   }
 }
