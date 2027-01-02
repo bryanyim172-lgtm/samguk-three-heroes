@@ -15,22 +15,63 @@
         <div class="brand">천하의 영웅들 <span>개발판 0.1.0</span></div>
         <div class="status">
           <div class="stat"><span>체력</span><div class="bar"><i id="hp-bar"></i></div><b id="hp-text">100 / 100</b></div>
+          <div class="stat"><span>기력</span><div class="bar stamina"><i id="stamina-bar"></i></div><b>회피 자원</b></div>
           <div class="stat"><span>경험</span><div class="bar exp"><i id="xp-bar"></i></div><b id="level-text">Lv. 1</b></div>
         </div>
-        <div class="quest" id="quest">임무 · 훈련장 도적을 처치하라 <small id="enemy-count">남은 적 5</small></div>
+        <div class="quest" id="quest"><span id="quest-title">제1파 · 황건적 잔당 토벌</span><small id="enemy-count">남은 적 5</small></div>
+        <div class="boss-panel" id="boss-panel" hidden><b id="boss-name">황건적 장수</b><div class="bar"><i id="boss-bar"></i></div></div>
       </header>
       <div class="bottom-ui">
         <div class="joystick" id="joystick"><div class="stick" id="stick"></div></div>
-        <div class="actions"><button id="dodge" class="action secondary">회피</button><button id="attack" class="action attack">공격</button></div>
+        <div class="actions"><button id="skill" class="action skill">청룡참</button><button id="dodge" class="action secondary">회피</button><button id="attack" class="action attack">공격</button></div>
       </div>
       <div id="toast" class="toast" aria-live="polite"></div>
       <div id="start-overlay" class="overlay"><div class="title-card">
         <div class="eyebrow">THREE KINGDOMS · MOBILE ACTION RPG</div>
         <h1>천하의<br/><em>영웅들</em></h1>
-        <p>난세의 첫걸음. 훈련장 도적을 물리치고<br/>영웅의 길을 시작하라.</p>
-        <button id="start" class="start-button">전장 입장</button><small>오프라인 플레이 · 자동 저장</small>
+        <p>황건적의 난이 시작됐다.<br/>마을을 지키고 영웅의 길을 열어라.</p>
+        <button id="new-game-start" class="start-button">새 게임 시작</button><button id="start" class="start-button secondary-start">거점 입장 · 이어하기</button><small>오프라인 플레이 · 자동 저장</small>
       </div></div>
+      <div class="overlay menu-overlay" id="hub-overlay" hidden><div class="title-card"><div class="eyebrow">FIELD CAMP · BASE</div><h2>마을 거점</h2><p id="hub-stats">영웅 상태를 불러오는 중</p><p id="hub-gear">장비 정보를 불러오는 중</p><button id="new-game" class="start-button">새 게임 시작</button><button id="rest" class="start-button secondary-start">휴식 및 정비</button><button id="open-inventory" class="start-button secondary-start">장비 · 전리품</button><button id="open-briefing" class="start-button secondary-start">황건적 토벌 임무</button></div></div>
+      <div class="overlay menu-overlay" id="inventory-overlay" hidden><div class="title-card"><div class="eyebrow">HERO LOADOUT · INVENTORY</div><h2>장비와 전리품</h2><p id="inventory-summary">보유 장비를 불러오는 중</p><div id="inventory-list" class="inventory-list"></div><button id="close-inventory" class="start-button secondary-start">거점으로 돌아가기</button></div></div>
+      <div class="overlay menu-overlay" id="briefing-overlay" hidden><div class="title-card"><div class="eyebrow">CHAPTER 01 · YELLOW TURBAN REBELLION</div><h2>황건적 토벌</h2><p>인근 마을이 황건적 잔당의 습격을 받고 있다. 증원군을 격퇴한 뒤 적장을 쓰러뜨려 마을의 안전을 되찾아라.</p><p>목표: 잔당 1차 격퇴 → 증원군 격퇴 → 황건적 장수 처치</p><button id="deploy" class="start-button">출전하기</button></div></div>
+      <div class="overlay result-overlay" id="result-overlay" hidden><div class="title-card"><div class="eyebrow">MISSION COMPLETE</div><h1>토벌<br/><em>성공</em></h1><p>황건적의 습격을 막아냈습니다.<br/>장수의 철검과 갑옷을 획득했습니다.</p><button id="return-base" class="start-button">거점으로 복귀</button><small>진행 상황은 자동 저장됩니다.</small></div></div>
     </div>
+    <script>
+      (function () {
+        if (new URLSearchParams(location.search).get('animtest') !== '1') return;
+        const panel = document.createElement('section');
+        panel.id = 'animtest-fallback-diagnostics';
+        panel.style.cssText = 'position:fixed!important;display:block!important;visibility:visible!important;opacity:1!important;z-index:2147483647!important;top:calc(env(safe-area-inset-top) + 8px);left:8px;right:8px;max-height:52vh;overflow:auto;padding:12px;background:#101b17;color:#fff4dc;border:3px solid #e3c47d;border-radius:12px;font:12px/1.4 system-ui,sans-serif;pointer-events:auto';
+        const title = document.createElement('b'); title.textContent = '애니메이션 진단 로그 (독립 패널)';
+        const status = document.createElement('div'); status.textContent = '진단 수집 시작'; status.style.cssText = 'margin:6px 0;color:#f0cf88';
+        const output = document.createElement('pre'); output.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;max-height:22vh;overflow:auto;background:#080d0b;padding:8px;font:10px monospace';
+        const lines = [];
+        function log(label, detail) {
+          let extra = '';
+          try { extra = detail instanceof Error ? detail.stack || (detail.name + ': ' + detail.message) : detail == null ? '' : typeof detail === 'string' ? detail : JSON.stringify(detail); } catch (_) { extra = String(detail); }
+          lines.push(new Date().toISOString() + ' ' + label + (extra ? '\\n' + extra : ''));
+          output.textContent = lines.join('\\n\\n');
+          status.textContent = label;
+        }
+        window.addEventListener('error', function (e) { log('브라우저 오류', {message:e.message,file:e.filename,line:e.lineno,column:e.colno,error:e.error && (e.error.stack || String(e.error))}); });
+        window.addEventListener('unhandledrejection', function (e) { log('비동기 오류', e.reason); });
+        log('페이지 진단 시작', {url:location.href, userAgent:navigator.userAgent, baseURI:document.baseURI});
+        const copy = document.createElement('button'); copy.type='button'; copy.textContent='진단 로그 복사';
+        copy.style.cssText='display:block;width:100%;padding:12px;margin:8px 0;background:#80652f;color:white;border:1px solid #f0d99b;border-radius:8px;font-weight:800;font-size:14px';
+        copy.addEventListener('click', function () {
+          const value = lines.join('\\n\\n') || '로그 없음';
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(value).then(function(){copy.textContent='복사 완료';}).catch(function(){fallback();});
+          } else fallback();
+          function fallback(){output.textContent=value;const range=document.createRange();range.selectNodeContents(output);const selection=getSelection();selection.removeAllRanges();selection.addRange(range);copy.textContent='로그를 길게 눌러 복사하세요';}
+        });
+        panel.append(title,status,copy,output);
+        document.body.appendChild(panel);
+        log('독립 진단 패널 표시 완료');
+        fetch('./assets/quaternius-warrior.gltf',{cache:'no-store'}).then(function(r){log('모델 파일 HTTP 응답',{status:r.status,ok:r.ok,url:r.url,contentType:r.headers.get('content-type')});}).catch(function(e){log('모델 파일 요청 실패',e);});
+      })();
+    </script>
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>
