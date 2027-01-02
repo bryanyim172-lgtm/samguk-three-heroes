@@ -12,7 +12,9 @@ export class WarriorVisual {
   private readonly rightLowerArm: THREE.Object3D | null;
   private readonly rightWeapon: THREE.Object3D | null;
   private swingTimer = -1;
-  private swingDuration = 0.52;
+  private swingDuration = 0.78;
+  private readonly attackPoseBones: Array<{ bone: THREE.Object3D; axis: THREE.Vector3; keys: Array<[number, number]> }> = [];
+  private appliedAttackOffsets: Array<{ bone: THREE.Object3D; offset: THREE.Quaternion }> = [];
 
   constructor(model: THREE.Object3D, clips: THREE.AnimationClip[], targetHeight: number, tint?: number) {
     const bounds = new THREE.Box3().setFromObject(model);
@@ -51,6 +53,41 @@ export class WarriorVisual {
     this.rightUpperArm = model.getObjectByName('UpperArm.R') ?? null;
     this.rightLowerArm = model.getObjectByName('LowerArm.R') ?? null;
     this.rightWeapon = model.getObjectByName('Weapon.R') ?? null;
+
+    // Resolve the complete humanoid chain once, allowing common rig-name variants.
+    const findBone = (...names: string[]): THREE.Object3D | null => {
+      for (const name of names) {
+        const found = model.getObjectByName(name);
+        if (found) return found;
+      }
+      return null;
+    };
+    const addPose = (names: string[], axis: THREE.Vector3, values: [number, number, number, number, number]): void => {
+      const bone = findBone(...names);
+      if (!bone || this.attackPoseBones.some((pose) => pose.bone === bone)) return;
+      this.attackPoseBones.push({
+        bone, axis,
+        keys: [[0, values[0]], [0.18, values[1]], [0.46, values[2]], [0.74, values[3]], [1, values[4]]],
+      });
+    };
+
+    // Hip and torso rotation establish a whole-body wind-up and turn.
+    addPose(['Hips', 'Pelvis'], new THREE.Vector3(0, 1, 0), [0, -0.16, 0.28, 0.08, 0]);
+    addPose(['Spine', 'Spine1'], new THREE.Vector3(0, 1, 0), [0, -0.22, 0.42, 0.12, 0]);
+    addPose(['Torso', 'Spine2'], new THREE.Vector3(0, 0, 1), [0, -0.08, 0.16, 0.04, 0]);
+
+    // Raise the sword behind the shoulder, then drive it diagonally downward.
+    addPose(['UpperArm.R'], new THREE.Vector3(0, 0, 1), [0, -0.72, -2.05, -0.42, 0]);
+    addPose(['LowerArm.R'], new THREE.Vector3(1, 0, 0), [0, 0.48, 1.42, 0.34, 0]);
+    addPose(['Hand.R', 'Fist.R'], new THREE.Vector3(0, 1, 0), [0, -0.12, 0.2, 0.08, 0]);
+    addPose(['Weapon.R'], new THREE.Vector3(0, 1, 0), [0, -0.28, 0.82, 0.18, 0]);
+
+    // Counterbalance through both legs instead of leaving the feet rigid.
+    addPose(['UpperLeg.L', 'Thigh.L'], new THREE.Vector3(1, 0, 0), [0, -0.12, 0.3, 0.08, 0]);
+    addPose(['UpperLeg.R', 'Thigh.R'], new THREE.Vector3(1, 0, 0), [0, 0.08, -0.2, -0.04, 0]);
+    addPose(['LowerLeg.L', 'Calf.L'], new THREE.Vector3(1, 0, 0), [0, 0.04, -0.12, -0.03, 0]);
+    addPose(['LowerLeg.R', 'Calf.R'], new THREE.Vector3(1, 0, 0), [0, -0.03, 0.1, 0.02, 0]);
+
     this.mixer = new THREE.AnimationMixer(model);
     for (const clip of clips) this.actions.set(clip.name, this.mixer.clipAction(clip));
   }
@@ -83,7 +120,7 @@ export class WarriorVisual {
 
   playAttack(comboStep: number): void {
     this.swingTimer = 0;
-    this.swingDuration = comboStep % 3 === 0 ? 0.62 : 0.52;
+    this.swingDuration = 0.78;
     const pattern = comboStep % 2 === 0 ? /^sword_attack2$/i : /^sword_attack$/i;
     const name = [...this.actions.keys()].find((candidate) => pattern.test(candidate));
     if (!name) {
@@ -161,22 +198,38 @@ export class WarriorVisual {
   }
 
   update(dt: number): void {
+    // Undo last frame's offsets before the mixer writes its animated pose.
+    // This prevents rotations accumulating or gradually twisting the rig.
+    for (const applied of this.appliedAttackOffsets) {
+      applied.bone.quaternion.multiply(applied.offset.clone().invert());
+    }
+    this.appliedAttackOffsets.length = 0;
+
     this.mixer.update(dt);
     if (this.swingTimer < 0) return;
+
     this.swingTimer += dt;
     const progress = Math.min(1, this.swingTimer / this.swingDuration);
-    // Fast wind-up and follow-through, with a clear central strike pose.
-    const envelope = Math.sin(Math.PI * progress);
-    const applySwing = (bone: THREE.Object3D | null, axis: THREE.Vector3, amount: number): void => {
-      if (!bone) return;
-      const offset = new THREE.Quaternion().setFromAxisAngle(axis, amount * envelope);
-      bone.quaternion.multiply(offset);
+    const sample = (keys: Array<[number, number]>): number => {
+      for (let i = 0; i < keys.length - 1; i += 1) {
+        const [startTime, startValue] = keys[i];
+        const [endTime, endValue] = keys[i + 1];
+        if (progress > endTime) continue;
+        const linear = THREE.MathUtils.clamp((progress - startTime) / (endTime - startTime), 0, 1);
+        const eased = linear * linear * (3 - 2 * linear);
+        return THREE.MathUtils.lerp(startValue, endValue, eased);
+      }
+      return keys[keys.length - 1][1];
     };
-    // Exaggerate the local rig rotation: the source clip's arm travel is too
-    // subtle at the camera distance used by the mobile game.
-    applySwing(this.rightUpperArm, new THREE.Vector3(0, 0, 1), -2.15);
-    applySwing(this.rightLowerArm, new THREE.Vector3(1, 0, 0), 1.55);
-    applySwing(this.rightWeapon, new THREE.Vector3(0, 1, 0), 1.05);
+
+    // Four readable phases: wind-up, diagonal strike, follow-through, recovery.
+    for (const pose of this.attackPoseBones) {
+      const angle = sample(pose.keys);
+      if (Math.abs(angle) < 0.0001) continue;
+      const offset = new THREE.Quaternion().setFromAxisAngle(pose.axis, angle);
+      pose.bone.quaternion.multiply(offset);
+      this.appliedAttackOffsets.push({ bone: pose.bone, offset });
+    }
     if (progress >= 1) this.swingTimer = -1;
   }
 }
