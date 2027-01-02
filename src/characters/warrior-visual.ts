@@ -186,6 +186,10 @@ export class WarriorVisualFactory {
     return new WarriorVisualFactory(gltf.scene, gltf.animations);
   }
 
+  get animationNames(): string[] {
+    return this.clips.map((clip) => clip.name);
+  }
+
   create(height: number, tint?: number): WarriorVisual {
     return new WarriorVisual(clone(this.scene), this.clips, height, tint);
   }
