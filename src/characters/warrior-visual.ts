@@ -110,7 +110,7 @@ export class WarriorVisual {
     const action = this.actions.get(name);
     if (!action) return null;
     const clip = action.getClip();
-    const joints = new Set(clip.tracks.map((track) => track.name.replace(/\\.(position|quaternion|scale)$/, '')));
+    const joints = new Set(clip.tracks.map((track) => track.name.replace(/\.(position|quaternion|scale)$/, '')));
     return { duration: clip.duration, trackCount: clip.tracks.length, jointCount: joints.size };
   }
 
