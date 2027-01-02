@@ -7,6 +7,20 @@ import { WarriorVisual, WarriorVisualFactory } from './characters/warrior-visual
 
 type Enemy = { group: THREE.Group; hp: number; maxHp: number; alive: boolean; hitFlash: number; deathTimer: number; telegraph: THREE.Mesh; attackWindup: number; attackCooldown: number; isBoss: boolean; fallbackParts: THREE.Object3D[]; visual?: WarriorVisual; visualState: string };
 const root = document.querySelector<HTMLDivElement>('#game')!;
+const animationTestMode = new URLSearchParams(window.location.search).get('animtest') === '1';
+let testOrbitAngle = 0;
+let testAutoPlaying = true;
+let testAutoTimer = 0;
+let testClipIndex = 0;
+let testStatus: HTMLElement | null = null;
+let testAutoButton: HTMLButtonElement | null = null;
+const testClips = ['Sword_Attack', 'Sword_Attack2'];
+if (animationTestMode) {
+  document.querySelector('.hud')?.setAttribute('hidden', '');
+  document.querySelector('.bottom-ui')?.setAttribute('hidden', '');
+  document.querySelectorAll('.overlay').forEach((panel) => panel.setAttribute('hidden', ''));
+  document.querySelector<HTMLElement>('#toast')?.setAttribute('hidden', '');
+}
 const hpBar = document.querySelector<HTMLElement>('#hp-bar')!;
 const hpText = document.querySelector<HTMLElement>('#hp-text')!;
 const xpBar = document.querySelector<HTMLElement>('#xp-bar')!;
@@ -68,6 +82,53 @@ function refreshPlayerEquipment():void{
 let warriorVisual: WarriorVisual | null = null;
 let warriorVisualState = '';
 let enemyVisualFactory: WarriorVisualFactory | null = null;
+function playTestClip(name: string): void {
+  if (!warriorVisual) return;
+  if (!warriorVisual.playClipOnce(name)) {
+    if (testStatus) testStatus.textContent = `클립을 찾을 수 없음: ${name}`;
+    return;
+  }
+  const info = warriorVisual.getAnimationInfo(name);
+  if (testStatus && info) {
+    testStatus.textContent = `${name}  ·  ${info.duration.toFixed(2)}초  ·  ${info.jointCount}개 관절 / ${info.trackCount}개 트랙`;
+  }
+}
+function mountAnimationTestPanel(): void {
+  const panel = document.createElement('section');
+  Object.assign(panel.style, { position: 'fixed', zIndex: '20', top: 'max(10px, env(safe-area-inset-top))', left: '10px', right: '10px', padding: '12px', border: '1px solid #d7bd80', borderRadius: '12px', background: 'rgba(17,27,24,.94)', color: '#fff4dc', font: '12px system-ui, sans-serif', boxShadow: '0 5px 24px #0008' });
+  const heading = document.createElement('div');
+  heading.textContent = '전투 애니메이션 점검';
+  heading.style.cssText = 'font-weight:800;font-size:14px;margin-bottom:6px';
+  testStatus = document.createElement('div');
+  testStatus.textContent = '모델 분석 중';
+  testStatus.style.cssText = 'color:#e7cb8c;margin-bottom:10px;min-height:18px';
+  const controls = document.createElement('div');
+  controls.style.cssText = 'display:flex;flex-wrap:wrap;gap:7px';
+  const addButton = (label: string, action: () => void): HTMLButtonElement => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.style.cssText = 'border:1px solid #d7bd80;border-radius:8px;padding:9px 11px;background:#34483d;color:#fff4dc;font-weight:700;font-size:12px';
+    button.addEventListener('click', action);
+    controls.append(button);
+    return button;
+  };
+  addButton('베기 1 재생', () => { testAutoPlaying = false; if (testAutoButton) testAutoButton.textContent = '자동 재생 시작'; playTestClip(testClips[0]); });
+  addButton('베기 2 재생', () => { testAutoPlaying = false; if (testAutoButton) testAutoButton.textContent = '자동 재생 시작'; playTestClip(testClips[1]); });
+  testAutoButton = addButton('자동 재생 중지', () => {
+    testAutoPlaying = !testAutoPlaying;
+    testAutoButton!.textContent = testAutoPlaying ? '자동 재생 중지' : '자동 재생 시작';
+    if (testAutoPlaying) { testClipIndex = 0; testAutoTimer = 0; }
+  });
+  addButton('시점 45° 회전', () => { testOrbitAngle += Math.PI / 4; });
+  addButton('정면 시점', () => { testOrbitAngle = Math.PI; });
+  panel.append(heading, testStatus, controls);
+  document.body.append(panel);
+  testAutoPlaying = true;
+  testClipIndex = 1;
+  testAutoTimer = 1.25;
+  playTestClip(testClips[0]);
+}
 WarriorVisualFactory.load('/assets/quaternius-warrior.gltf').then((factory) => {
   enemyVisualFactory = factory;
   for (const enemy of enemies) attachEnemyVisual(enemy);
@@ -78,6 +139,7 @@ WarriorVisualFactory.load('/assets/quaternius-warrior.gltf').then((factory) => {
   refreshPlayerEquipment();
   warriorVisual.playForState('idle');
   warriorVisualState = 'idle';
+  if (animationTestMode) mountAnimationTestPanel();
 }).catch((error: unknown) => {
   console.warn('Warrior model could not be loaded; using the built-in fallback.', error);
 });
@@ -134,5 +196,5 @@ document.querySelector<HTMLButtonElement>('#open-briefing')!.onclick=()=>{showSc
 document.querySelector<HTMLButtonElement>('#new-game')!.onclick=()=>{startNewGame();};
 document.querySelector<HTMLButtonElement>('#deploy')!.onclick=()=>{showScreen(null);started=true;say('황건적 토벌을 시작합니다. 제1파를 격퇴하세요!');};function resize(){const w=root.clientWidth,h=root.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}window.addEventListener('resize',resize);resize();
 let saveTimer=0;function save(){const d={version:3,hp,xp,level,missionStage,missionFinished,attackBonus,defense,weaponName,armorName,player:{x:player.position.x,z:player.position.z},ownedItems:lootItems.filter(item=>item.obtained).map(item=>item.name),defeated:enemies.map((e,i)=>!e.alive?i:-1).filter(i=>i>=0)};try{localStorage.setItem('three-heroes-save',JSON.stringify(d));}catch{}}function load(){try{const raw=localStorage.getItem('three-heroes-save');if(!raw)return;const d=JSON.parse(raw);if(typeof d.level==='number'){level=Math.max(1,d.level);xp=Math.max(0,d.xp||0);attackBonus=Number(d.attackBonus)||0;defense=Number(d.defense)||0;weaponName=typeof d.weaponName==='string'?d.weaponName:'보급 철검';armorName=typeof d.armorName==='string'?d.armorName:'훈련용 갑옷';if(Array.isArray(d.ownedItems)){for(const item of lootItems)item.obtained=d.ownedItems.includes(item.name);}else{lootItems[2].obtained=weaponName==='황건적 장수의 철검';lootItems[3].obtained=armorName==='황건적 장수의 갑옷';}maxHp=100+(level-1)*10;hp=Math.min(d.hp||maxHp,maxHp);player.position.set(d.player?.x||0,0,d.player?.z||0);missionStage=Math.max(0,Math.min(3,Number(d.missionStage)||0));if(missionStage>=1)[[-4,-5],[-1,-6],[2,-5],[5,-3]].forEach(([x,z])=>makeBandit(x,z));if(missionStage>=2)boss=makeBandit(0,-5,true);const defeated=Array.isArray(d.defeated)?d.defeated:(typeof d.defeated==='number'?Array.from({length:d.defeated},(_,i)=>i):[]);for(const i of defeated){const e=enemies[Number(i)];if(e){e.alive=false;e.group.visible=false;}}missionFinished=missionStage===3||!!d.missionFinished;refreshPlayerEquipment();if(missionFinished){missionStage=3;resultOverlay.hidden=true;resultOverlay.style.display='none';}updateHud();refreshHub();}}catch{}}load();updateHud();refreshHub();if('serviceWorker'in navigator&&import.meta.env.PROD){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
-function frame(){const dt=Math.min(clock.getDelta(),.05);combat.tick(dt);if(warriorVisual){const nextState=combat.state;const canInterruptAttack=nextState==='hit'||nextState==='dead'||nextState==='dodge';if((!warriorVisual.isAttackPlaying||canInterruptAttack)&&nextState!==warriorVisualState){warriorVisual.playForState(nextState);warriorVisualState=nextState;}warriorVisual.update(dt);}staminaBar.style.width=combat.stamina+'%';toastTimer=Math.max(0,toastTimer-dt);if(toastTimer===0)toast.classList.remove('show');for(let i=combatEffects.length-1;i>=0;i--){const effect=combatEffects[i];effect.life=Math.max(0,effect.life-dt);const progress=1-effect.life/effect.duration;effect.mesh.scale.setScalar(effect.mesh.scale.x+dt*2.8);(effect.mesh.material as THREE.MeshBasicMaterial).opacity=Math.max(0,1-progress);if(effect.life===0){scene.remove(effect.mesh);effect.mesh.geometry.dispose();(effect.mesh.material as THREE.Material).dispose();combatEffects.splice(i,1);}}const move=input.readMove();let mx=move.x,my=move.y;const mag=Math.hypot(mx,my);combat.setMoving(mag>.08);const speed=combat.isDodging()?11:5.2;player.position.x=THREE.MathUtils.clamp(player.position.x+mx*speed*dt,-18,18);player.position.z=THREE.MathUtils.clamp(player.position.z+my*speed*dt,-18,15);if(mag>.08){body.rotation.y=Math.atan2(mx,my);player.rotation.y=Math.atan2(mx,my);legs[0].rotation.x=Math.sin(performance.now()*.012)*.55;legs[1].rotation.x=-legs[0].rotation.x;}else{legs[0].rotation.x=THREE.MathUtils.damp(legs[0].rotation.x,0,8,dt);legs[1].rotation.x=THREE.MathUtils.damp(legs[1].rotation.x,0,8,dt);}for(const e of enemies){if(!e.alive){if(e.deathTimer>0){e.deathTimer=Math.max(0,e.deathTimer-dt);const ratio=Math.max(.04,e.deathTimer/.5);e.group.scale.y=(e.group.userData.baseScaleY||1)*ratio;e.group.position.y=(1-ratio)*.35;if(e.visual)e.visual.update(dt);if(e.deathTimer===0)e.group.visible=false;}continue;}e.hitFlash=Math.max(0,e.hitFlash-dt);e.attackCooldown=Math.max(0,e.attackCooldown-dt);const delta=player.position.clone().sub(e.group.position),dist=delta.length();if(e.attackWindup>0){e.attackWindup=Math.max(0,e.attackWindup-dt);if(e.attackWindup===0){e.telegraph.visible=false;if(dist<=1.8){if(combat.receiveHit()){combatAudio.play('hurt');cameraShake=Math.max(cameraShake,.18);hp=Math.max(0,hp-Math.max(1,12-defense));delta.normalize();player.position.addScaledVector(delta,.55);say('적의 공격에 피격!');updateHud();if(hp===0){hp=maxHp;player.position.set(0,0,5);combat.revive();say('쓰러졌습니다. 훈련장 입구에서 재정비합니다.');updateHud();}}else if(combat.isInvulnerable()){say('회피 성공!');}}}}else if(dist>1.25&&dist<16){delta.normalize();e.group.position.addScaledVector(delta,dt*1.65);e.group.rotation.y=Math.atan2(delta.x,delta.z);}else if(dist<=1.25&&e.attackCooldown===0){e.attackWindup=.58;e.attackCooldown=1.25;e.telegraph.visible=true;e.group.rotation.y=Math.atan2(delta.x,delta.z);}if(e.visual){const visualState=e.hitFlash>0?'hit':e.attackWindup>0?'attack':dist>1.25&&dist<16?'move':'idle';if(visualState!==e.visualState&&(!e.visual.isAttackPlaying||visualState==='hit')){if(visualState==='attack')e.visual.playAttack(e.isBoss?2:1);else e.visual.playForState(visualState);e.visualState=visualState;}e.visual.update(dt);}}
+function frame(){const dt=Math.min(clock.getDelta(),.05);if(animationTestMode){if(warriorVisual){if(testAutoPlaying){testAutoTimer-=dt;if(testAutoTimer<=0){playTestClip(testClips[testClipIndex%testClips.length]);testClipIndex++;testAutoTimer=1.25;}}warriorVisual.update(dt);}const radius=6.3;camera.position.set(player.position.x+Math.sin(testOrbitAngle)*radius,3.25,player.position.z+Math.cos(testOrbitAngle)*radius);camera.lookAt(player.position.x,1.0,player.position.z);renderer.render(scene,camera);return;}combat.tick(dt);if(warriorVisual){const nextState=combat.state;const canInterruptAttack=nextState==='hit'||nextState==='dead'||nextState==='dodge';if((!warriorVisual.isAttackPlaying||canInterruptAttack)&&nextState!==warriorVisualState){warriorVisual.playForState(nextState);warriorVisualState=nextState;}warriorVisual.update(dt);}staminaBar.style.width=combat.stamina+'%';toastTimer=Math.max(0,toastTimer-dt);if(toastTimer===0)toast.classList.remove('show');for(let i=combatEffects.length-1;i>=0;i--){const effect=combatEffects[i];effect.life=Math.max(0,effect.life-dt);const progress=1-effect.life/effect.duration;effect.mesh.scale.setScalar(effect.mesh.scale.x+dt*2.8);(effect.mesh.material as THREE.MeshBasicMaterial).opacity=Math.max(0,1-progress);if(effect.life===0){scene.remove(effect.mesh);effect.mesh.geometry.dispose();(effect.mesh.material as THREE.Material).dispose();combatEffects.splice(i,1);}}const move=input.readMove();let mx=move.x,my=move.y;const mag=Math.hypot(mx,my);combat.setMoving(mag>.08);const speed=combat.isDodging()?11:5.2;player.position.x=THREE.MathUtils.clamp(player.position.x+mx*speed*dt,-18,18);player.position.z=THREE.MathUtils.clamp(player.position.z+my*speed*dt,-18,15);if(mag>.08){body.rotation.y=Math.atan2(mx,my);player.rotation.y=Math.atan2(mx,my);legs[0].rotation.x=Math.sin(performance.now()*.012)*.55;legs[1].rotation.x=-legs[0].rotation.x;}else{legs[0].rotation.x=THREE.MathUtils.damp(legs[0].rotation.x,0,8,dt);legs[1].rotation.x=THREE.MathUtils.damp(legs[1].rotation.x,0,8,dt);}for(const e of enemies){if(!e.alive){if(e.deathTimer>0){e.deathTimer=Math.max(0,e.deathTimer-dt);const ratio=Math.max(.04,e.deathTimer/.5);e.group.scale.y=(e.group.userData.baseScaleY||1)*ratio;e.group.position.y=(1-ratio)*.35;if(e.visual)e.visual.update(dt);if(e.deathTimer===0)e.group.visible=false;}continue;}e.hitFlash=Math.max(0,e.hitFlash-dt);e.attackCooldown=Math.max(0,e.attackCooldown-dt);const delta=player.position.clone().sub(e.group.position),dist=delta.length();if(e.attackWindup>0){e.attackWindup=Math.max(0,e.attackWindup-dt);if(e.attackWindup===0){e.telegraph.visible=false;if(dist<=1.8){if(combat.receiveHit()){combatAudio.play('hurt');cameraShake=Math.max(cameraShake,.18);hp=Math.max(0,hp-Math.max(1,12-defense));delta.normalize();player.position.addScaledVector(delta,.55);say('적의 공격에 피격!');updateHud();if(hp===0){hp=maxHp;player.position.set(0,0,5);combat.revive();say('쓰러졌습니다. 훈련장 입구에서 재정비합니다.');updateHud();}}else if(combat.isInvulnerable()){say('회피 성공!');}}}}else if(dist>1.25&&dist<16){delta.normalize();e.group.position.addScaledVector(delta,dt*1.65);e.group.rotation.y=Math.atan2(delta.x,delta.z);}else if(dist<=1.25&&e.attackCooldown===0){e.attackWindup=.58;e.attackCooldown=1.25;e.telegraph.visible=true;e.group.rotation.y=Math.atan2(delta.x,delta.z);}if(e.visual){const visualState=e.hitFlash>0?'hit':e.attackWindup>0?'attack':dist>1.25&&dist<16?'move':'idle';if(visualState!==e.visualState&&(!e.visual.isAttackPlaying||visualState==='hit')){if(visualState==='attack')e.visual.playAttack(e.isBoss?2:1);else e.visual.playForState(visualState);e.visualState=visualState;}e.visual.update(dt);}}
 const desired=new THREE.Vector3(player.position.x,7.2,player.position.z+9.5);camera.position.lerp(desired,1-Math.exp(-4*dt));cameraShake=Math.max(0,cameraShake-dt);const shake= cameraShake*.55;camera.position.x+=Math.sin(performance.now()*.055)*shake;camera.position.y+=Math.cos(performance.now()*.071)*shake*.55;camera.lookAt(player.position.x,.8,player.position.z-1.2);saveTimer+=dt;if(saveTimer>5){saveTimer=0;save();}renderer.render(scene,camera);}renderer.setAnimationLoop(frame);window.addEventListener('pagehide',save);
