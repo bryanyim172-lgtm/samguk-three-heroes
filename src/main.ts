@@ -14,6 +14,18 @@ const testButtons: HTMLButtonElement[] = [];
 let testAutoTimer = 0;
 let testClipIndex = 0;
 let testStatus: HTMLElement | null = null;
+let testLog: HTMLElement | null = null;
+const diagnosticLines: string[] = [];
+function addDiagnostic(message: string, detail?: unknown): void {
+  const extra = detail instanceof Error ? `${detail.name}: ${detail.message}${detail.stack ? `\\n${detail.stack}` : ''}` : detail === undefined ? '' : typeof detail === 'string' ? detail : JSON.stringify(detail);
+  const line = `[${new Date().toISOString()}] ${message}${extra ? `\\n${extra}` : ''}`;
+  diagnosticLines.push(line);
+  if (diagnosticLines.length > 80) diagnosticLines.shift();
+  if (testLog) testLog.textContent = diagnosticLines.join('\\n\\n');
+  console.warn('[Animation test]', message, detail ?? '');
+}
+window.addEventListener('error', (event) => addDiagnostic('브라우저 오류', { message: event.message, file: event.filename, line: event.lineno, column: event.colno, error: event.error instanceof Error ? event.error.stack : String(event.error ?? '') }));
+window.addEventListener('unhandledrejection', (event) => addDiagnostic('처리되지 않은 Promise 오류', event.reason instanceof Error ? event.reason : String(event.reason)));
 let testAutoButton: HTMLButtonElement | null = null;
 const testClips = ['Sword_Attack', 'Sword_Attack2'];
 if (animationTestMode) {
@@ -126,11 +138,37 @@ function mountAnimationTestPanel(): void {
   });
   addButton('시점 45° 회전', () => { testOrbitAngle += Math.PI / 4; });
   addButton('정면 시점', () => { testOrbitAngle = Math.PI; });
-  panel.append(heading, testStatus, controls);
+  const logHeading = document.createElement('div');
+  logHeading.textContent = '진단 로그';
+  logHeading.style.cssText = 'font-weight:800;margin:12px 0 5px';
+  testLog = document.createElement('pre');
+  testLog.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;max-height:18vh;overflow:auto;margin:0 0 8px;padding:8px;border-radius:7px;background:#0b100e;color:#d8e5d8;font:10px/1.45 monospace';
+  const copyButton = document.createElement('button');
+  copyButton.type = 'button';
+  copyButton.textContent = '진단 로그 복사';
+  copyButton.style.cssText = 'border:1px solid #d7bd80;border-radius:8px;padding:9px 11px;background:#725b2c;color:#fff4dc;font-weight:800;font-size:12px';
+  copyButton.addEventListener('click', async () => {
+    const text = diagnosticLines.join('\\n\\n') || '진단 로그가 없습니다.';
+    try {
+      await navigator.clipboard.writeText(text);
+      copyButton.textContent = '복사 완료!';
+    } catch {
+      const area = document.createElement('textarea');
+      area.value = text; area.style.position = 'fixed'; area.style.opacity = '0';
+      document.body.append(area); area.select();
+      const copied = document.execCommand('copy'); area.remove();
+      copyButton.textContent = copied ? '복사 완료!' : '복사 실패: 로그를 길게 눌러 복사';
+    }
+    window.setTimeout(() => { copyButton.textContent = '진단 로그 복사'; }, 1800);
+  });
+  panel.append(heading, testStatus, controls, logHeading, testLog, copyButton);
+  addDiagnostic('테스트 패널 시작', { page: location.href, userAgent: navigator.userAgent, baseURI: document.baseURI });
   document.body.append(panel);
 }
 if (animationTestMode) mountAnimationTestPanel();
-WarriorVisualFactory.load('/assets/quaternius-warrior.gltf').then((factory) => {
+addDiagnostic('모델 로딩 시작', { modelUrl: new URL('./assets/quaternius-warrior.gltf', document.baseURI).href });
+WarriorVisualFactory.load('./assets/quaternius-warrior.gltf').then((factory) => {
+  addDiagnostic('모델 로딩 성공', { animations: factory.animationNames });
   enemyVisualFactory = factory;
   for (const enemy of enemies) attachEnemyVisual(enemy);
   warriorVisual = factory.create(2.05, 0x315c82);
@@ -149,7 +187,8 @@ WarriorVisualFactory.load('/assets/quaternius-warrior.gltf').then((factory) => {
   }
 }).catch((error: unknown) => {
   console.warn('Warrior model could not be loaded; using the built-in fallback.', error);
-  if (animationTestMode && testStatus) testStatus.textContent = '모델 로딩 실패: assets/quaternius-warrior.gltf 경로 확인 필요';
+  addDiagnostic('모델 로딩 실패', error instanceof Error ? error : String(error));
+  if (animationTestMode && testStatus) testStatus.textContent = '모델 로딩 실패. 아래 진단 로그를 복사해 보내주세요.';
 });
 const enemies:Enemy[]=[];
 const combatEffects: { mesh: THREE.Mesh; life: number; duration: number }[] = [];
