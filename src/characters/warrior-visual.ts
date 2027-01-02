@@ -8,6 +8,11 @@ export class WarriorVisual {
   private readonly actions = new Map<string, THREE.AnimationAction>();
   private activeName = '';
   private activeLoop = true;
+  private attackRemaining = 0;
+
+  get isAttackPlaying(): boolean {
+    return this.attackRemaining > 0;
+  }
 
   constructor(model: THREE.Object3D, clips: THREE.AnimationClip[], targetHeight: number, tint?: number) {
     const bounds = new THREE.Box3().setFromObject(model);
@@ -91,6 +96,7 @@ export class WarriorVisual {
     attack.setEffectiveTimeScale(1);
     attack.setLoop(THREE.LoopOnce, 1);
     attack.clampWhenFinished = true;
+    this.attackRemaining = Math.max(0.1, attack.getClip().duration);
     attack.play();
     this.activeName = name;
     this.activeLoop = false;
@@ -151,6 +157,9 @@ export class WarriorVisual {
 
   update(dt: number): void {
     this.mixer.update(dt);
+    if (this.attackRemaining > 0) {
+      this.attackRemaining = Math.max(0, this.attackRemaining - dt);
+    }
   }
 }
 
