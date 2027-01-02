@@ -9,7 +9,8 @@ type Enemy = { group: THREE.Group; hp: number; maxHp: number; alive: boolean; hi
 const root = document.querySelector<HTMLDivElement>('#game')!;
 const animationTestMode = new URLSearchParams(window.location.search).get('animtest') === '1';
 let testOrbitAngle = 0;
-let testAutoPlaying = true;
+let testAutoPlaying = false;
+const testButtons: HTMLButtonElement[] = [];
 let testAutoTimer = 0;
 let testClipIndex = 0;
 let testStatus: HTMLElement | null = null;
@@ -95,12 +96,12 @@ function playTestClip(name: string): void {
 }
 function mountAnimationTestPanel(): void {
   const panel = document.createElement('section');
-  Object.assign(panel.style, { position: 'fixed', zIndex: '20', top: 'max(10px, env(safe-area-inset-top))', left: '10px', right: '10px', padding: '12px', border: '1px solid #d7bd80', borderRadius: '12px', background: 'rgba(17,27,24,.94)', color: '#fff4dc', font: '12px system-ui, sans-serif', boxShadow: '0 5px 24px #0008' });
+  Object.assign(panel.style, { position: 'fixed', zIndex: '9999', top: 'max(10px, env(safe-area-inset-top))', left: '10px', right: '10px', padding: '12px', border: '2px solid #d7bd80', borderRadius: '12px', background: 'rgba(17,27,24,.97)', color: '#fff4dc', font: '12px system-ui, sans-serif', boxShadow: '0 5px 24px #0008', pointerEvents: 'auto', maxHeight: '42vh', overflowY: 'auto' });
   const heading = document.createElement('div');
   heading.textContent = '전투 애니메이션 점검';
   heading.style.cssText = 'font-weight:800;font-size:14px;margin-bottom:6px';
   testStatus = document.createElement('div');
-  testStatus.textContent = '모델 분석 중';
+  testStatus.textContent = '캐릭터 모델 불러오는 중...';
   testStatus.style.cssText = 'color:#e7cb8c;margin-bottom:10px;min-height:18px';
   const controls = document.createElement('div');
   controls.style.cssText = 'display:flex;flex-wrap:wrap;gap:7px';
@@ -110,6 +111,9 @@ function mountAnimationTestPanel(): void {
     button.textContent = label;
     button.style.cssText = 'border:1px solid #d7bd80;border-radius:8px;padding:9px 11px;background:#34483d;color:#fff4dc;font-weight:700;font-size:12px';
     button.addEventListener('click', action);
+    button.disabled = true;
+    button.style.opacity = '.55';
+    testButtons.push(button);
     controls.append(button);
     return button;
   };
@@ -124,11 +128,8 @@ function mountAnimationTestPanel(): void {
   addButton('정면 시점', () => { testOrbitAngle = Math.PI; });
   panel.append(heading, testStatus, controls);
   document.body.append(panel);
-  testAutoPlaying = true;
-  testClipIndex = 1;
-  testAutoTimer = 1.25;
-  playTestClip(testClips[0]);
 }
+if (animationTestMode) mountAnimationTestPanel();
 WarriorVisualFactory.load('/assets/quaternius-warrior.gltf').then((factory) => {
   enemyVisualFactory = factory;
   for (const enemy of enemies) attachEnemyVisual(enemy);
@@ -139,9 +140,16 @@ WarriorVisualFactory.load('/assets/quaternius-warrior.gltf').then((factory) => {
   refreshPlayerEquipment();
   warriorVisual.playForState('idle');
   warriorVisualState = 'idle';
-  if (animationTestMode) mountAnimationTestPanel();
+  if (animationTestMode) {
+    testButtons.forEach((button) => { button.disabled = false; button.style.opacity = '1'; });
+    testAutoPlaying = true;
+    testClipIndex = 1;
+    testAutoTimer = 1.25;
+    playTestClip(testClips[0]);
+  }
 }).catch((error: unknown) => {
   console.warn('Warrior model could not be loaded; using the built-in fallback.', error);
+  if (animationTestMode && testStatus) testStatus.textContent = '모델 로딩 실패: assets/quaternius-warrior.gltf 경로 확인 필요';
 });
 const enemies:Enemy[]=[];
 const combatEffects: { mesh: THREE.Mesh; life: number; duration: number }[] = [];
