@@ -84,11 +84,14 @@ export class WarriorVisual {
       this.playForState('attack');
       return;
     }
+    this.playClipOnce(name);
+  }
 
-    // Attack clips animate the whole rig. Stop the locomotion/idle action
-    // completely so its arm tracks cannot blend over the sword swing.
-    for (const action of this.actions.values()) action.stop();
-    const attack = this.actions.get(name)!;
+  /** Play one authored clip in isolation for combat or the animation test view. */
+  playClipOnce(name: string): boolean {
+    const attack = this.actions.get(name);
+    if (!attack) return false;
+    this.mixer.stopAllAction();
     attack.reset();
     attack.enabled = true;
     attack.paused = false;
@@ -100,6 +103,15 @@ export class WarriorVisual {
     attack.play();
     this.activeName = name;
     this.activeLoop = false;
+    return true;
+  }
+
+  getAnimationInfo(name: string): { duration: number; trackCount: number; jointCount: number } | null {
+    const action = this.actions.get(name);
+    if (!action) return null;
+    const clip = action.getClip();
+    const joints = new Set(clip.tracks.map((track) => track.name.replace(/\\.(position|quaternion|scale)$/, '')));
+    return { duration: clip.duration, trackCount: clip.tracks.length, jointCount: joints.size };
   }
 
   attachToBone(object: THREE.Object3D, boneName: string): boolean {
